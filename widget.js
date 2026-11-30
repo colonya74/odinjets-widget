@@ -1,5 +1,6 @@
 /*!
- * OdinJets Empty Legs Widget v1.0.0
+ * OdinJets Empty Legs Widget v1.1.0
+ * v1.1.0 (30/11/2026) : sur mobile, compteur « 3 / 50 » à la place des points (prévu pour 50 vols)
  * Héberger ce fichier sur GitHub → CDN jsDelivr
  * Usage : <script src="CDN_URL/widget.js" data-supabase-url="..." data-supabase-key="..." data-formspree-id="..."></script>
  */
@@ -96,13 +97,12 @@
   }
   .oj-carousel-btn:hover  { background: rgba(13,59,102,1); transform: scale(1.1); }
   .oj-carousel-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: scale(1); }
-  .oj-carousel-dots { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
-  .oj-dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: rgba(13,59,102,0.2); cursor: pointer; transition: all 0.3s;
-    border: none; padding: 0;
+  .oj-carousel-counter {
+    background: rgba(13,59,102,0.85); color: white; border-radius: 999px;
+    padding: 6px 14px; font-size: 14px; font-weight: 600; letter-spacing: 0.5px;
+    font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center;
   }
-  .oj-dot.active { background: #0D3B66; width: 24px; border-radius: 4px; }
+  .oj-carousel-counter:empty { display: none; }
 
   /* Carte vol */
   .oj-flight-card {
@@ -448,7 +448,7 @@
           <div class="oj-carousel-wrapper" id="oj-carousel-wrapper"></div>
           <div class="oj-carousel-controls">
             <button class="oj-carousel-btn" id="oj-prev" title="Précédent"><i class="fas fa-chevron-left"></i></button>
-            <div class="oj-carousel-dots" id="oj-carousel-dots"></div>
+            <div class="oj-carousel-counter" id="oj-carousel-counter" aria-live="polite"></div>
             <button class="oj-carousel-btn" id="oj-next" title="Suivant"><i class="fas fa-chevron-right"></i></button>
           </div>
         </div>
@@ -550,7 +550,6 @@
 
   function renderCarousel() {
     const wrapper = document.getElementById('oj-carousel-wrapper');
-    const dots    = document.getElementById('oj-carousel-dots');
     if (!wrapper) return;
     wrapper.innerHTML = flights.map(f => `<div class="oj-carousel-slide">${buildCard(f)}</div>`).join('');
     wrapper.querySelectorAll('.oj-book-btn').forEach(btn => {
@@ -559,14 +558,6 @@
     wrapper.querySelectorAll('.oj-thumb-link').forEach(el => {
       el.addEventListener('click', () => { const u = el.dataset.url; if (u) window.open(u, '_blank'); });
     });
-    if (dots) {
-      dots.innerHTML = flights.map((_, i) =>
-        `<button class="oj-dot${i===0?' active':''}" data-i="${i}"></button>`
-      ).join('');
-      dots.querySelectorAll('.oj-dot').forEach(dot => {
-        dot.addEventListener('click', () => scrollCarouselTo(parseInt(dot.dataset.i)));
-      });
-    }
     const prev = document.getElementById('oj-prev');
     const next = document.getElementById('oj-next');
     if (prev) prev.addEventListener('click', () => {
@@ -575,7 +566,8 @@
     if (next) next.addEventListener('click', () => {
       const cw = slideWidth(); wrapper.scrollBy({ left: cw, behavior: 'smooth' });
     });
-    wrapper.addEventListener('scroll', updateDots);
+    wrapper.addEventListener('scroll', updateCounter);
+    updateCounter();
   }
 
   function slideWidth() {
@@ -583,18 +575,13 @@
     return slide ? slide.offsetWidth + 16 : 320;
   }
 
-  function scrollCarouselTo(i) {
-    const wrapper = document.getElementById('oj-carousel-wrapper');
-    if (wrapper) wrapper.scrollTo({ left: i * slideWidth(), behavior: 'smooth' });
-  }
-
-  function updateDots() {
+  function updateCounter() {
     const wrapper = document.getElementById('oj-carousel-wrapper');
     if (!wrapper) return;
-    const i = Math.round(wrapper.scrollLeft / slideWidth());
-    document.querySelectorAll('#oj-carousel-dots .oj-dot').forEach((d, idx) => {
-      d.classList.toggle('active', idx === i);
-    });
+    const n = flights.length;
+    const i = Math.min(Math.max(Math.round(wrapper.scrollLeft / slideWidth()), 0), Math.max(n - 1, 0));
+    const counter = document.getElementById('oj-carousel-counter');
+    if (counter) counter.textContent = n ? `${i + 1} / ${n}` : '';
     const prev = document.getElementById('oj-prev');
     const next = document.getElementById('oj-next');
     if (prev) prev.disabled = i === 0;
